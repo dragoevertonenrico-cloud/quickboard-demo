@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>QuickBoard Mini-CRM &amp; Kanban</title>
+<style>
+  /* ---------- Themes ---------- */
+  [data-theme="minimal"]{
+    --bg:#f2f4f8; --panel:#ffffff; --panel-2:#f8fafc; --text:#0f172a; --muted:#64748b;
+    --border:#e2e8f0; --border-strong:#cbd5e1; --accent:#2563eb; --accent-soft:#dbeafe; --accent-text:#1d4ed8;
+    --shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.06);
+    --col-bg:#e9edf3; --danger:#dc2626; --ok:#16a34a; --warn:#d97706;
+  }
+  [data-theme="slate"]{
+    --bg:#0b0e14; --panel:#151924; --panel-2:#1b2130; --text:#e6e9f0; --muted:#8b94a7;
+    --border:#242b3a; --border-strong:#333c4f; --accent:#6366f1; --accent-soft:#232a45; --accent-text:#a5b4fc;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 28px rgba(0,0,0,.4);
+    --col-bg:#11151f; --danger:#f87171; --ok:#34d399; --warn:#fbbf24;
+  }
+  [data-theme="ocean"]{
+    --bg:#071a26; --panel:#0d2537; --panel-2:#10304a; --text:#e2f4ff; --muted:#7fa8c4;
+    --border:#12384f; --border-strong:#1c4d6b; --accent:#00b4d8; --accent-soft:#0c3b52; --accent-text:#67e8f9;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 28px rgba(0,0,0,.45);
+    --col-bg:#0a2132; --danger:#fb7185; --ok:#2dd4bf; --warn:#fbbf24;
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;
+    font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+    transition:background .2s ease,color .2s ease;
+  }
+  button{font-family:inherit;font-size:13px;cursor:pointer;border:none;background:none;color:inherit}
+  input,select,textarea{font-family:inherit;font-size:13px}
+  ::selection{background:var(--accent-soft)}
+
+  /* ---------- Layout ---------- */
+  .app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+  header.topbar{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--border);
+    box-shadow:var(--shadow);z-index:20;
+  }
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:-.2px;margin-right:4px}
+  .brand .logo{
+    width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:14px;
+    background:linear-gradient(135deg,var(--accent),#8b5cf6);
+  }
+  .brand small{font-weight:500;color:var(--muted);font-size:11px;display:none}
+  @media(min-width:820px){ .brand small{display:inline} }
+
+  .spacer{flex:1}
+  .toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .btn{
+    display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:9px;
+    background:var(--panel-2);border:1px solid var(--border);color:var(--text);font-weight:500;
+    transition:.15s;white-space:nowrap;text-decoration:none;cursor:pointer;
+  }
+  .btn:hover{border-color:var(--border-strong);transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.tiny{padding:5px 8px;font-size:12px}
+  .btn.locked{opacity:.72}
+  .btn .lock{font-size:10px}
+
+  .tier-badge{
+    display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:11px;
+    font-weight:700;letter-spacing:.4px;text-transform:uppercase;border:1px solid var(--border-strong);
+    background:var(--panel-2);color:var(--muted)
+  }
+  .tier-badge[data-tier="starter"]{color:#fff;background:#0ea5e9;border-color:#0ea5e9}
+  .tier-badge[data-tier="pro"]{color:#fff;background:linear-gradient(135deg,#6366f1,#a855f7);border-color:transparent}
+
+  .search-wrap{position:relative}
+  .search-wrap input{
+    padding:8px 10px 8px 30px;border-radius:9px;border:1px solid var(--border);background:var(--panel-2);
+    color:var(--text);width:180px;outline:none;
+  }
+  .search-wrap input:focus{border-color:var(--accent)}
+  .search-wrap svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);opacity:.5}
+
+  /* summary bar */
+  .summary{
+    display:flex;gap:10px;flex-wrap:wrap;padding:9px 14px;background:var(--panel-2);
+    border-bottom:1px solid var(--border);align-items:center;
+  }
+  .stat-pill{display:flex;align-items:baseline;gap:6px;font-size:12px;color:var(--muted)}
+  .stat-pill b{font-size:15px;color:var(--text);font-weight:700}
+  .stat-pill.green b{color:var(--ok)}
+  .stat-pill.blue b{color:var(--accent-text)}
+  .filters{display:flex;gap:5px;flex-wrap:wrap;margin-left:auto}
+  .chip{padding:4px 9px;border-radius:20px;font-size:11.5px;border:1px solid var(--border);background:var(--panel);color:var(--muted);font-weight:600}
+  .chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  /* board */
+  main.board{
+    flex:1;overflow-x:auto;overflow-y:hidden;display:flex;gap:13px;padding:14px;align-items:flex-start;
+  }
+  .column{
+    flex:0 0 292px;max-width:292px;background:var(--col-bg);border-radius:14px;display:flex;flex-direction:column;
+    max-height:100%;border:1px solid var(--border);box-shadow:var(--shadow);
+  }
+  .col-head{display:flex;align-items:center;gap:7px;padding:11px 12px 8px}
+  .col-name{font-weight:700;font-size:13px;flex:1;outline:none;border-radius:6px;padding:2px 4px}
+  .col-name[contenteditable="true"]:focus{background:var(--panel);box-shadow:0 0 0 1px var(--accent)}
+  .col-count{font-size:11px;font-weight:700;background:var(--panel);border:1px solid var(--border);color:var(--muted);padding:1px 7px;border-radius:20px}
+  .col-head .icon-btn{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:var(--muted);font-size:13px}
+  .col-head .icon-btn:hover{background:var(--panel);color:var(--text)}
+  .col-body{padding:2px 9px 4px;overflow-y:auto;display:flex;flex-direction:column;gap:9px;min-height:14px}
+  .col-body.drop-target{background:var(--accent-soft);border-radius:10px;outline:1.5px dashed var(--accent)}
+  .col-foot{padding:6px 9px 11px}
+  .add-card{width:100%;padding:8px;border-radius:9px;border:1px dashed var(--border-strong);color:var(--muted);font-weight:600;background:transparent;text-align:left}
+  .add-card:hover{border-color:var(--accent);color:var(--accent);background:var(--panel)}
+
+  /* card */
+  .card{
+    background:var(--panel);border:1px solid var(--border);border-radius:11px;padding:10px 11px 9px;cursor:grab;
+    position:relative;overflow:hidden;box-shadow:var(--shadow);transition:.15s;
+  }
+  .card:hover{border-color:var(--border-strong);transform:translateY(-1px)}
+  .card.dragging{opacity:.4;cursor:grabbing}
+  .card .strip{position:absolute;left:0;top:0;bottom:0;width:4px}
+  .card-top{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+  .card-title{font-weight:650;font-size:13.5px;word-break:break-word;margin:0 0 3px}
+  .card-client{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:4px;margin-bottom:4px}
+  .card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+  .badge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;text-transform:uppercase;letter-spacing:.3px}
+  .badge.p-Low{background:rgba(22,163,74,.14);color:var(--ok)}
+  .badge.p-Medium{background:rgba(217,119,6,.16);color:var(--warn)}
+  .badge.p-High{background:rgba(220,38,38,.15);color:var(--danger)}
+  .value{font-weight:700;font-size:12.5px;color:var(--text)}
+  .due.overdue{color:var(--danger);font-weight:700}
+  .due.today{color:var(--warn);font-weight:700}
+  .cl-bar{margin-top:8px}
+  .cl-track{height:5px;border-radius:4px;background:var(--col-bg);overflow:hidden}
+  .cl-fill{height:100%;background:linear-gradient(90deg,var(--accent),#8b5cf6);border-radius:4px;transition:width .3s}
+  .cl-label{font-size:10px;color:var(--muted);margin-top:3px;font-weight:600}
+  .card-tags{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
+  .ctag{font-size:10px;padding:1px 7px;border-radius:6px;background:var(--col-bg);color:var(--muted);border:1px solid var(--border)}
+  .card-actions{display:flex;gap:4px;margin-top:9px;border-top:1px solid var(--border);padding-top:7px}
+  .card-actions button{flex:1;padding:5px;border-radius:7px;background:var(--panel-2);border:1px solid var(--border);font-size:12px;color:var(--muted)}
+  .card-actions button:hover{color:var(--text);border-color:var(--border-strong)}
+  .card-actions .del:hover{color:var(--danger);border-color:var(--danger)}
+
+  /* ---------- Modal ---------- */
+  .modal{position:fixed;inset:0;background:rgba(5,8,15,.62);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+  .modal.open{display:flex;animation:fade .16s ease}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .modal-box{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);
+    width:100%;max-width:460px;max-height:92vh;overflow-y:auto;padding:20px;animation:pop .18s ease;
+  }
+  @keyframes pop{from{transform:translateY(8px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+  .modal-box.wide{max-width:720px}
+  .modal-box h3{margin:0 0 4px;font-size:17px}
+  .modal-box .sub{color:var(--muted);font-size:12.5px;margin-bottom:16px}
+  .modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .close-x{font-size:20px;color:var(--muted);width:28px;height:28px;border-radius:8px;display:grid;place-items:center}
+  .close-x:hover{background:var(--panel-2);color:var(--text)}
+
+  label.field{display:block;margin-bottom:11px;font-size:12px;font-weight:600;color:var(--muted)}
+  label.field span{display:block;margin-bottom:4px}
+  .field input,.field select,.field textarea{
+    width:100%;padding:9px 10px;border-radius:9px;border:1px solid var(--border);background:var(--panel-2);
+    color:var(--text);outline:none;font-weight:500;resize:vertical;
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+  .row2{display:flex;gap:10px}
+  .row2>*{flex:1}
+
+  .modal-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+
+  /* colors */
+  .color-row{display:flex;gap:8px;flex-wrap:wrap}
+  .swatch{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;position:relative}
+  .swatch.sel{border-color:var(--text);transform:scale(1.1)}
+  .swatch.none{background:var(--panel-2);border:1px solid var(--border-strong)}
+  .swatch.none.sel{border:2px solid var(--text)}
+
+  /* checklist */
+  .cl-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+  .cl-item{display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:6px 9px}
+  .cl-item input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+  .cl-item .t{flex:1;font-size:12.5px}
+  .cl-item .t.done{text-decoration:line-through;color:var(--muted)}
+  .cl-item .x{color:var(--muted);font-size:15px;padding:0 2px}
+  .cl-item .x:hover{color:var(--danger)}
+  .cl-add{display:flex;gap:7px}
+  .cl-add input{flex:1}
+
+  /* upgrade */
+  .plans{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
+  .plan{flex:1;min-width:190px;border:1.5px solid var(--border);border-radius:14px;padding:15px;background:var(--panel-2);position:relative}
+  .plan.pro{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .plan .ptag{position:absolute;top:-10px;right:12px;font-size:10px;font-weight:700;background:var(--accent);color:#fff;padding:2px 9px;border-radius:20px;text-transform:uppercase}
+  .plan h4{margin:0 0 2px;font-size:14px}
+  .plan .price{font-size:24px;font-weight:800;margin:4px 0 2px}
+  .plan .price small{font-size:11px;color:var(--muted);font-weight:600}
+  .plan ul{margin:9px 0 14px;padding-left:16px;font-size:12px;color:var(--muted);line-height:1.7}
+  .plan ul li::marker{color:var(--accent)}
+  .plan .btn{width:100%;justify-content:center;margin-top:auto}
+  .unlock-box{margin-top:6px;border-top:1px solid var(--border);padding-top:14px}
+  .unlock-row{display:flex;gap:8px}
+  .unlock-row input{flex:1;padding:10px;border-radius:9px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);outline:none;font-weight:600;letter-spacing:.6px;text-transform:uppercase}
+  .unlock-row input:focus{border-color:var(--accent)}
+  .code-hint{font-size:11px;color:var(--muted);margin-top:6px}
+
+  /* stats */
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+  .stat-card{background:var(--panel-2);border:1px solid var(--border);border-radius:12px;padding:14px}
+  .stat-card .k{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  .stat-card .v{font-size:26px;font-weight:800;margin-top:3px}
+  .stat-card .v.acc{color:var(--accent)}
+  .stat-card .v.ok{color:var(--ok)}
+  .chart-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:4px 0 10px}
+  .bars{display:flex;flex-direction:column;gap:9px}
+  .bar-row{display:flex;align-items:center;gap:10px;font-size:12px}
+  .bar-row .bl{width:54px;font-weight:600;color:var(--muted)}
+  .bar-track{flex:1;height:20px;background:var(--col-bg);border-radius:6px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:6px;display:flex;align-items:center;justify-content:flex-end;padding-right:7px;color:#fff;font-size:11px;font-weight:700;transition:width .4s;min-width:22px}
+  .cols-chart{display:flex;gap:10px;align-items:flex-end;height:130px;padding-top:8px}
+  .col-bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;height:100%}
+  .col-bar .cb-fill{width:100%;max-width:42px;background:linear-gradient(180deg,var(--accent),#8b5cf6);border-radius:6px 6px 0 0;transition:height .4s;min-height:3px}
+  .col-bar .cb-lab{font-size:10px;color:var(--muted);text-align:center;font-weight:600;height:26px;line-height:1.15;overflow:hidden}
+  .col-bar .cb-val{font-size:11px;font-weight:700}
+
+  /* pomodoro */
+  .pomo{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:9px;background:var(--panel-2);border:1px solid var(--border);font-weight:700;font-size:12.5px;font-variant-numeric:tabular-nums}
+  .pomo.running{border-color:var(--accent);color:var(--accent)}
+  .pomo.brk{border-color:var(--ok);color:var(--ok)}
+  .pomo small{font-size:9px;text-transform:uppercase;font-weight:700;opacity:.7;letter-spacing:.5px}
+  .pomo button{padding:2px 6px;border-radius:6px;font-size:11px;color:var(--muted)}
+  .pomo button:hover{background:var(--panel);color:var(--text)}
+
+  /* toast */
+  .toast-wrap{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+  .toast{background:var(--panel);border:1px solid var(--border-strong);border-left:3px solid var(--accent);color:var(--text);padding:9px 15px;border-radius:10px;box-shadow:var(--shadow);font-size:12.5px;font-weight:600;animation:tin .2s ease;max-width:90vw}
+  .toast.ok{border-left-color:var(--ok)}
+  .toast.err{border-left-color:var(--danger)}
+  @keyframes tin{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+
+  .empty{color:var(--muted);font-size:12px;text-align:center;padding:12px;font-style:italic}
+  .locked-note{background:var(--accent-soft);border:1px solid var(--accent);border-radius:10px;padding:11px 13px;font-size:12.5px;display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+  .help-list{font-size:13px;line-height:1.75;color:var(--muted);padding-left:18px;margin:0}
+  .help-list li::marker{color:var(--accent)}
+  .help-list strong{color:var(--text)}
+  @media(max-width:560px){
+    .brand small{display:none}
+    .search-wrap input{width:120px}
+    .stats-grid{grid-template-columns:1fr}
+  }
+  .hidden{display:none!important}
+</style>
+</head>
+<body data-theme="minimal">
+<div class="app">
+  <!-- ===== TOP BAR ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">&#9636;</div>
+      <span>QuickBoard <small>Mini-CRM &amp; Kanban</small></span>
+    </div>
+
+    <span class="tier-badge" id="tierBadge" data-tier="free">Free Trial</span>
+
+    <div class="spacer"></div>
+
+    <div class="toolbar" id="toolbar">
+      <!-- search (pro) -->
+      <div class="search-wrap" id="searchWrap">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="searchInput" type="search" placeholder="Search..." autocomplete="off">
+      </div>
+
+      <!-- pomodoro (pro) -->
+      <div class="pomo hidden" id="pomo">
+        <small id="pomoMode">Focus</small>
+        <span id="pomoTime">25:00</span>
+        <button id="pomoToggle" title="Start / Pause">&#9654;</button>
+        <button id="pomoReset" title="Reset">&#8635;</button>
+      </div>
+
+      <button class="btn tiny" id="statsBtn" title="Stats">&#9783;</button>
+      <button class="btn tiny" id="themeBtn" title="Toggle theme">&#9681;</button>
+      <select class="btn tiny hidden" id="themeSelect" title="Theme" style="padding-right:6px">
+        <option value="minimal">Minimal</option>
+        <option value="slate">Slate Dark</option>
+        <option value="ocean">Ocean</option>
+      </select>
+      <button class="btn tiny" id="exportJsonBtn" title="Export backup">&#11015; JSON</button>
+      <button class="btn tiny" id="importJsonBtn" title="Import backup">&#11014; Import</button>
+      <button class="btn tiny" id="exportCsvBtn" title="Export CSV">CSV</button>
+      <button class="btn tiny" id="clearBtn" title="Clear board">Clear</button>
+      <button class="btn tiny hidden" id="addColBtn" title="Add column">+ Column</button>
+      <button class="btn tiny" id="helpBtn" title="Help">?</button>
+      <button class="btn primary tiny hidden" id="upgradeBtn">Upgrade</button>
+    </div>
+    <input type="file" id="fileInput" accept="application/json,.json" class="hidden">
+  </header>
+
+  <!-- ===== SUMMARY ===== -->
+  <div class="summary" id="summary"></div>
+
+  <!-- ===== BOARD ===== -->
+  <main class="board" id="board"></main>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- ===== CARD MODAL ===== -->
+<div class="modal" id="cardModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div><h3 id="cardModalTitle">New Card</h3><div class="sub" id="cardModalSub">Add a deal to the board.</div></div>
+      <button class="close-x" data-close="cardModal">&times;</button>
+    </div>
+
+    <label class="field"><span>Title</span><input id="f-title" placeholder="e.g. Website Redesign Proposal" maxlength="120"></label>
+
+    <div class="locked-note hidden" id="freeLockNote">
+      <span>&#128274; Full card fields are a <strong>Starter</strong> feature.</span>
+      <button class="btn tiny primary" data-open="upgrade">Upgrade</button>
+    </div>
+
+    <div id="fullFields">
+      <div class="row2">
+        <label class="field"><span>Client Name</span><input id="f-client" placeholder="Acme Corp" maxlength="80"></label>
+        <label class="field"><span>Deal Value ($)</span><input id="f-value" type="number" min="0" step="1" placeholder="0"></label>
+      </div>
+      <div class="row2">
+        <label class="field"><span>Due Date</span><input id="f-due" type="date"></label>
+        <label class="field"><span>Priority</span>
+          <select id="f-priority"><option>Low</option><option selected>Medium</option><option>High</option></select>
+        </label>
+      </div>
+      <label class="field"><span>Color Tag</span><div class="color-row" id="f-colors"></div></label>
+      <label class="field"><span>Notes</span><textarea id="f-notes" rows="3" placeholder="Context, next steps, links..." maxlength="800"></textarea></label>
+
+      <div id="checklistSection" class="hidden">
+        <label class="field" style="margin-bottom:6px"><span>Checklist</span></label>
+        <div class="cl-list" id="clList"></div>
+        <div class="cl-add">
+          <input id="clInput" placeholder="New checklist item..." maxlength="120">
+          <button class="btn tiny" id="clAddBtn">Add</button>
+        </div>
+      </div>
+      <div class="locked-note hidden" id="clLockNote" style="margin-top:12px">
+        <span>&#128274; Checklists are a <strong>Pro</strong> feature.</span>
+        <button class="btn tiny primary" data-open="upgrade">Upgrade</button>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" data-close="cardModal">Cancel</button>
+      <button class="btn primary" id="saveCardBtn">Save Card</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== UPGRADE MODAL ===== -->
+<div class="modal" id="upgradeModal">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <div><h3>Unlock QuickBoard</h3><div class="sub">One-time payment. No subscription. Your data stays on your device.</div></div>
+      <button class="close-x" data-close="upgradeModal">&times;</button>
+    </div>
+
+    <div class="plans">
+      <div class="plan">
+        <h4>Starter</h4>
+        <div class="price">$2.99 <small>one-time</small></div>
+        <ul>
+          <li>Unlimited cards &amp; moves</li>
+          <li>4 default columns</li>
+          <li>Full card fields (client, value, due date, priority)</li>
+          <li>Drag &amp; drop + mobile arrows</li>
+          <li>JSON export / import, Clear board</li>
+          <li>Summary bar &amp; Light/Dark</li>
+        </ul>
+        <a class="btn" href="[LINK_PAYHIP_STARTER]" target="_blank" rel="noopener noreferrer">Get Starter Key</a>
+      </div>
+      <div class="plan pro">
+        <span class="ptag">Best value</span>
+        <h4>Pro</h4>
+        <div class="price">$9.99 <small>one-time</small></div>
+        <ul>
+          <li><strong>Everything in Starter</strong></li>
+          <li>Card checklists with progress bars</li>
+          <li>Custom columns (add / rename / delete)</li>
+          <li>Search &amp; quick filters</li>
+          <li>CSV export &amp; Pomodoro timer</li>
+          <li>Stats modal &amp; 3 themes</li>
+        </ul>
+        <a class="btn primary" href="[LINK_PAYHIP_PRO]" target="_blank" rel="noopener noreferrer">Get Pro Key</a>
+      </div>
+    </div>
+
+    <div class="unlock-box">
+      <label class="field" style="margin-bottom:6px"><span>Already have an unlock code? Paste it here:</span></label>
+      <div class="unlock-row">
+        <input id="unlockInput" placeholder="STARTER-XXXX / PRO-XXXX" autocomplete="off">
+        <button class="btn primary" id="unlockBtn">Unlock</button>
+      </div>
+      <div class="code-hint">Codes are checked locally and saved to this browser only.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== STATS MODAL ===== -->
+<div class="modal" id="statsModal">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <div><h3>Pipeline Stats</h3><div class="sub">Live snapshot of your board.</div></div>
+      <button class="close-x" data-close="statsModal">&times;</button>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="k">Total Pipeline Value</div><div class="v acc" id="st-pipeline">$0</div></div>
+      <div class="stat-card"><div class="k">Close Rate</div><div class="v ok" id="st-close">0%</div></div>
+    </div>
+    <div class="chart-title">Cards by Priority</div>
+    <div class="bars" id="st-priority"></div>
+    <div class="chart-title" style="margin-top:18px">Value by Column</div>
+    <div class="cols-chart" id="st-columns"></div>
+  </div>
+</div>
+
+<!-- ===== HELP MODAL ===== -->
+<div class="modal" id="helpModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div><h3>Help &amp; Data</h3><div class="sub">How QuickBoard keeps your data safe offline.</div></div>
+      <button class="close-x" data-close="helpModal">&times;</button>
+    </div>
+    <ul class="help-list">
+      <li><strong>100% offline.</strong> QuickBoard runs entirely in your browser. No account, no server, no tracking.</li>
+      <li><strong>Where is my data?</strong> Everything is stored in your browser's <strong>localStorage</strong>, tied to this browser and this device. Clearing browser data will erase it.</li>
+      <li><strong>Auto-save.</strong> Every card, column, theme and setting is saved automatically as you work.</li>
+      <li><strong>Backups.</strong> Use <strong>JSON</strong> export to download a full backup, and <strong>Import</strong> to restore it on any device. CSV export is Pro-only.</li>
+      <li><strong>Tiers.</strong> Start free with 1 daily action, then unlock Starter or Pro with a one-time code. Your unlock is remembered locally.</li>
+    </ul>
+    <div class="modal-actions">
+      <button class="btn primary" data-close="helpModal">Got it</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ==================== CONSTANTS ==================== */
+const KEY = "quickboard_v1";
+const CODES = { "QB-STR-9K4M-2026":"starter", "QB-PRO-7X2W-2026":"pro" };
+const RANK = { free:0, starter:1, pro:2 };
+const COLORS = {
+  none:  "var(--panel-2)",
+  red:   "#ef4444", orange:"#f97316", yellow:"#eab308",
+  green: "#22c55e", blue:  "#3b82f6", purple:"#a855f7", pink:"#ec4899"
+};
+const DEFAULT_COLUMNS = [
+  { id:"c1", name:"Leads" },
+  { id:"c2", name:"Negotiating" },
+  { id:"c3", name:"In Progress" },
+  { id:"c4", name:"Completed" }
+];
+
+/* ==================== HELPERS ==================== */
+const $  = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const todayStr = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const money = n => "$" + Math.round(Number(n)||0).toLocaleString("en-US");
+function addDays(n){ const d=new Date(); d.setDate(d.getDate()+n); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+
+/* ==================== STATE ==================== */
+function sampleCards(){
+  return [
+    { id:uid(), col:"c1", title:"Logo & Brand Kit", client:"Nova Startup", value:850, due:"", priority:"Medium",
+      notes:"Awaiting the brand questionnaire.", checklist:[], color:"blue" },
+    { id:uid(), col:"c2", title:"Website Redesign Proposal", client:"Acme Corp", value:3200, due:addDays(7), priority:"High",
+      notes:"Proposal sent. Follow up on Friday.", checklist:[], color:"orange" },
+    { id:uid(), col:"c3", title:"E-commerce Build", client:"Bright Foods", value:5400, due:addDays(21), priority:"High",
+      notes:"Milestone 2 in progress.", checklist:[
+        {text:"Wireframes", done:true}, {text:"Product pages", done:true}, {text:"Checkout flow", done:false}
+      ], color:"green" },
+    { id:uid(), col:"c4", title:"Monthly Retainer — January", client:"Zenith Media", value:1200, due:"", priority:"Low",
+      notes:"Paid. Renewal due next month.", checklist:[], color:"purple" }
+  ];
+}
+
+let state;
+function load(){
+  let s = null;
+  try { const raw = localStorage.getItem(KEY); if(raw) s = JSON.parse(raw); } catch(e){}
+  if(!s || typeof s !== "object"){
+    s = { cards: sampleCards(), columns: DEFAULT_COLUMNS.map(c=>({...c})), tier:"free", theme:"minimal", trial:{date:"",count:0} };
+  }
+  s.cards   = Array.isArray(s.cards)   ? s.cards   : [];
+  s.columns = Array.isArray(s.columns) && s.columns.length ? s.columns : DEFAULT_COLUMNS.map(c=>({...c}));
+  s.tier    = RANK[s.tier]!=null ? s.tier : "free";
+  s.theme   = ["minimal","slate","ocean"].includes(s.theme) ? s.theme : "minimal";
+  s.trial   = (s.trial && typeof s.trial==="object") ? s.trial : {date:"",count:0};
+  s.cards.forEach(c=>{
+    c.checklist = Array.isArray(c.checklist)?c.checklist:[];
+    if(!c.color) c.color = "none";
+    if(c.priority==null) c.priority = "Medium";
+  });
+  return s;
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ toast("Could not save (storage full?)","err"); } }
+
+/* ==================== TIER HELPERS ==================== */
+const isStarter = () => RANK[state.tier] >= RANK.starter;
+const isPro     = () => RANK[state.tier] >= RANK.pro;
+function needTier(min){ if(RANK[state.tier] >= RANK[min]) return true; openUpgrade(); return false; }
+
+/* free daily trial */
+function checkTrial(){ if(state.trial.date !== todayStr()){ state.trial = { date: todayStr(), count:0 }; save(); } }
+function allowFreeAction(){
+  if(state.tier !== "free") return true;
+  checkTrial();
+  if(state.trial.count >= 1){ openUpgrade("Free plan allows only 1 card action per day. Come back tomorrow or unlock."); return false; }
+  return true;
+}
+function recordFreeAction(){
+  if(state.tier === "free"){ checkTrial(); state.trial.count++; save(); renderTier(); }
+}
+
+/* ==================== TOAST ==================== */
+function toast(msg, type){
+  const el = document.createElement("div");
+  el.className = "toast " + (type||"");
+  el.textContent = msg;
+  $("#toastWrap").appendChild(el);
+  setTimeout(()=>{ el.style.transition="opacity .3s"; el.style.opacity="0"; setTimeout(()=>el.remove(),300); }, 2400);
+}
+
+/* ==================== THEME ==================== */
+function applyTheme(){
+  document.body.setAttribute("data-theme", state.theme);
+  const sel = $("#themeSelect");
+  if(sel) sel.value = state.theme;
+}
+
+/* ==================== RENDER: TOOLBAR / TIER ==================== */
+function renderTier(){
+  const badge = $("#tierBadge");
+  badge.dataset.tier = state.tier;
+  badge.textContent = state.tier==="free" ? "Free Trial" : (state.tier==="starter" ? "Starter" : "Pro");
+
+  $("#upgradeBtn").classList.toggle("hidden", state.tier !== "free");
+
+  // Pro-only: search, pomodoro, stats, add column, csv, theme select
+  $("#searchWrap").classList.toggle("hidden", !isPro());
+  $("#pomo").classList.toggle("hidden", !isPro());
+  $("#statsBtn").classList.toggle("hidden", !isPro());
+  $("#addColBtn").classList.toggle("hidden", !isPro());
+  $("#themeSelect").classList.toggle("hidden", !isPro());
+  $("#themeBtn").classList.toggle("hidden", isPro());
+
+  // Starter+ tools
+  const starterOnly = ["#exportJsonBtn","#importJsonBtn","#clearBtn"];
+  starterOnly.forEach(s=>$(s).classList.toggle("locked", !isStarter()));
+
+  if(!isPro()){ state.filters = {search:"",priority:"all",due:"all"}; $("#searchInput").value=""; }
+  renderThemeControl();
+}
+function renderThemeControl(){
+  const sel = $("#themeSelect");
+  if(isPro()){ sel.value = state.theme; }
+}
+
+/* ==================== RENDER: SUMMARY ==================== */
+function renderSummary(){
+  const total = state.cards.length;
+  const val = arr => arr.reduce((s,c)=>s+(Number(c.value)||0),0);
+  const colName = id => (state.columns.find(c=>c.id===id)||{}).name || "";
+  const inProgress = state.cards.filter(c=>colName(c.col).toLowerCase()==="in progress");
+  const completed  = state.cards.filter(c=>colName(c.col).toLowerCase()==="completed");
+
+  let html =
+    '<span class="stat-pill"><b>' + total + '</b> cards</span>' +
+    '<span class="stat-pill blue"><b>' + money(val(inProgress)) + '</b> In Progress</span>' +
+    '<span class="stat-pill green"><b>' + money(val(completed)) + '</b> Completed</span>';
+
+  if(isPro()){
+    html += '<div class="filters">' +
+      chip("priority","all","All") + chip("priority","High","High") + chip("priority","Medium","Medium") + chip("priority","Low","Low") +
+      chip("due","overdue","Overdue") + chip("due","today","Due Today") +
+      '</div>';
+  }
+  $("#summary").innerHTML = html;
+}
+function chip(group,val,label){
+  const active = state.filters && state.filters[group]===val ? " active":"";
+  return '<button class="chip'+active+'" data-filter="'+group+'" data-val="'+val+'">'+esc(label)+'</button>';
+}
+
+/* ==================== FILTERING ==================== */
+function visibleCard(c){
+  if(!isPro()) return true;
+  const f = state.filters;
+  if(f.search){
+    const q = f.search.toLowerCase();
+    const hay = (c.title+" "+(c.client||"")+" "+(c.notes||"")).toLowerCase();
+    if(hay.indexOf(q) === -1) return false;
+  }
+  if(f.priority && f.priority !== "all" && c.priority !== f.priority) return false;
+  if(f.due && f.due !== "all"){
+    const t = todayStr();
+    if(f.due==="overdue" && !(c.due && c.due < t)) return false;
+    if(f.due==="today"   && c.due !== t) return false;
+  }
+  return true;
+}
+
+/* ==================== RENDER: BOARD ==================== */
+function renderBoard(){
+  const board = $("#board");
+  const t = todayStr();
+  board.innerHTML = state.columns.map(col=>{
+    const cards = state.cards.filter(c=>c.col===col.id).filter(visibleCard);
+    return '<section class="column" data-col-id="'+col.id+'">' +
+      '<div class="col-head">' +
+        '<span class="col-name" '+(isPro()?'contenteditable="true" data-rename="'+col.id+'"':'')+'>'+esc(col.name)+'</span>' +
+        '<span class="col-count">'+cards.length+'</span>' +
+        (isPro()?'<button class="icon-btn" data-action="delcol" title="Delete column">&#10005;</button>':'') +
+      '</div>' +
+      '<div class="col-body" data-drop="'+col.id+'">' +
+        (cards.length ? cards.map(c=>cardHTML(c,t)).join("") : '<div class="empty">No cards</div>') +
+      '</div>' +
+      '<div class="col-foot"><button class="add-card" data-action="addcard" data-col="'+col.id+'">+ Add card</button></div>' +
+    '</section>';
+  }).join("");
+}
+function cardHTML(c,t){
+  const badges = (c.priority ? '<span class="badge p-'+esc(c.priority)+'">'+esc(c.priority)+'</span>' : '');
+  let dueCls = "", dueTxt = "";
+  if(c.due){
+    if(c.due < t){ dueCls="overdue"; dueTxt="⚠ Overdue"; }
+    else if(c.due === t){ dueCls="today"; dueTxt="● Due today"; }
+    else dueTxt = "Due " + c.due;
+  }
+  const strip = c.color && c.color!=="none" ? '<div class="strip" style="background:'+COLORS[c.color]+'"></div>' : '';
+
+  let cl = "";
+  if(isPro() && c.checklist && c.checklist.length){
+    const done = c.checklist.filter(i=>i.done).length;
+    const pct = Math.round(done/c.checklist.length*100);
+    cl = '<div class="cl-bar"><div class="cl-track"><div class="cl-fill" style="width:'+pct+'%"></div></div>' +
+         '<div class="cl-label">'+done+'/'+c.checklist.length+' checklist &middot; '+pct+'%</div></div>';
+  }
+  const tags = (c.color && c.color!=="none") ? '<div class="card-tags"><span class="ctag" style="border-color:'+COLORS[c.color]+';color:'+COLORS[c.color]+'">'+esc(c.color)+'</span></div>' : "";
+
+  return '<article class="card" draggable="true" data-card-id="'+c.id+'">' + strip +
+    '<div class="card-top">'+badges+
+      (c.value!=="" && c.value!=null ? '<span class="value" style="margin-left:auto">'+money(c.value)+'</span>' : '') +
+    '</div>' +
+    '<h4 class="card-title">'+esc(c.title||"Untitled")+'</h4>' +
+    (c.client ? '<div class="card-client">&#128100; '+esc(c.client)+'</div>' : '') +
+    (c.due || c.priority ? '<div class="card-meta">' + (c.due ? '<span class="due '+dueCls+'">'+esc(dueTxt)+'</span>' : '') + '</div>' : '') +
+    (c.notes ? '<div class="card-meta" style="margin-top:4px;color:var(--muted)">'+esc(c.notes.length>70?c.notes.slice(0,70)+"…":c.notes)+'</div>' : '') +
+    cl + tags +
+    '<div class="card-actions">' +
+      '<button data-action="left"  title="Move left">&#8592;</button>' +
+      '<button data-action="edit"  title="Edit">Edit</button>' +
+      '<button data-action="right" title="Move right">&#8594;</button>' +
+      '<button data-action="del" class="del" title="Delete">&#128465;</button>' +
+    '</div>' +
+  '</article>';
+}
+
+function renderAll(){ renderTier(); renderSummary(); renderBoard(); }
+
+/* ==================== BOARD INTERACTIONS ==================== */
+const board = $("#board");
+
+board.addEventListener("click", e=>{
+  const btn = e.target.closest("[data-action]");
+  if(!btn) return;
+  const action = btn.dataset.action;
+  const cardEl = btn.closest("[data-card-id]");
+  const cardId = cardEl ? cardEl.dataset.cardId : null;
+
+  if(action==="addcard"){ addCard(btn.dataset.col); return; }
+  if(action==="edit"){ openCardModal(cardId); return; }
+  if(action==="del"){ deleteCard(cardId); return; }
+  if(action==="left"){ moveCard(cardId,-1); return; }
+  if(action==="right"){ moveCard(cardId,1); return; }
+  if(action==="delcol"){ deleteColumn(btn.closest(".column").dataset.colId); return; }
+});
+
+/* column rename (pro) */
+board.addEventListener("blur", e=>{
+  if(e.target.hasAttribute && e.target.hasAttribute("data-rename")){
+    const id = e.target.dataset.rename;
+    const col = state.columns.find(c=>c.id===id);
+    if(col){
+      const name = e.target.textContent.trim().slice(0,40);
+      if(name){ col.name = name; save(); renderSummary(); }
+      else { e.target.textContent = col.name; }
+    }
+  }
+}, true);
+board.addEventListener("keydown", e=>{
+  if(e.target.hasAttribute && e.target.hasAttribute("data-rename") && e.key==="Enter"){ e.preventDefault(); e.target.blur(); }
+});
+
+/* drag & drop */
+let dragId = null;
+board.addEventListener("dragstart", e=>{
+  const card = e.target.closest("[data-card-id]");
+  if(!card) return;
+  dragId = card.dataset.cardId;
+  card.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+  try{ e.dataTransfer.setData("text/plain", dragId); }catch(_){}
+});
+board.addEventListener("dragend", e=>{
+  const card = e.target.closest("[data-card-id]");
+  if(card) card.classList.remove("dragging");
+  $$(".col-body.drop-target").forEach(el=>el.classList.remove("drop-target"));
+  dragId = null;
+});
+board.addEventListener("dragover", e=>{
+  const body = e.target.closest("[data-drop]");
+  if(!body) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  $$(".col-body.drop-target").forEach(el=>{ if(el!==body) el.classList.remove("drop-target"); });
+  body.classList.add("drop-target");
+});
+board.addEventListener("dragleave", e=>{
+  const body = e.target.closest("[data-drop]");
+  if(body && !body.contains(e.relatedTarget)) body.classList.remove("drop-target");
+});
+board.addEventListener("drop", e=>{
+  const body = e.target.closest("[data-drop]");
+  if(!body) return;
+  e.preventDefault();
+  body.classList.remove("drop-target");
+  const id = dragId || (e.dataTransfer && e.dataTransfer.getData("text/plain"));
+  if(!id) return;
+  const card = state.cards.find(c=>c.id===id);
+  if(card && card.col !== body.dataset.drop){
+    if(!allowFreeAction()) return;
+    card.col = body.dataset.drop;
+    recordFreeAction(); save(); renderAll();
+  }
+});
+
+/* ==================== CARD CRUD ==================== */
+function addCard(colId){
+  if(!allowFreeAction()) return;
+  if(state.columns.length===0){ toast("Create a column first","err"); return; }
+  openCardModal(null, colId || state.columns[0].id);
+}
+function deleteCard(id){
+  const card = state.cards.find(c=>c.id===id);
+  if(!card) return;
+  if(!confirm('Delete card "'+(card.title||"Untitled")+'"?')) return;
+  state.cards = state.cards.filter(c=>c.id!==id);
+  save(); renderAll();
+}
+function moveCard(id, dir){
+  const card = state.cards.find(c=>c.id===id);
+  if(!card) return;
+  const idx = state.columns.findIndex(c=>c.id===card.col);
+  let ni = idx + dir;
+  if(ni<0 || ni>=state.columns.length){ toast("Already at the edge"); return; }
+  if(!allowFreeAction()) return;
+  card.col = state.columns[ni].id;
+  recordFreeAction(); save(); renderAll();
+}
+function deleteColumn(colId){
+  if(!needTier("pro")) return;
+  const col = state.columns.find(c=>c.id===colId);
+  if(!col) return;
+  const count = state.cards.filter(c=>c.col===colId).length;
+  if(count>0){ toast("Column must be empty before deleting","err"); return; }
+  if(state.columns.length<=1){ toast("Keep at least one column","err"); return; }
+  if(!confirm('Delete column "'+col.name+'"?')) return;
+  state.columns = state.columns.filter(c=>c.id!==colId);
+  save(); renderAll();
+}
+function addColumn(){
+  if(!needTier("pro")) return;
+  let name = prompt("New column name:", "New Stage");
+  if(!name) return;
+  name = name.trim().slice(0,40);
+  if(!name) return;
+  state.columns.push({ id:uid(), name:name });
+  save(); renderAll();
+}
+
+/* ==================== CARD MODAL ==================== */
+let editingId = null, editingCol = null, editingChecklist = [];
+
+function openCardModal(id, colId){
+  editingId = id || null;
+  editingCol = colId || null;
+  editingChecklist = [];
+
+  const full = isStarter();
+  $("#fullFields").classList.toggle("hidden", !full);
+  $("#freeLockNote").classList.toggle("hidden", full);
+
+  if(id){
+    const c = state.cards.find(x=>x.id===id);
+    if(!c) return;
+    $("#cardModalTitle").textContent = "Edit Card";
+    $("#cardModalSub").textContent = "Update the deal details.";
+    $("#f-title").value = c.title||"";
+    $("#f-client").value = c.client||"";
+    $("#f-value").value = (c.value===""||c.value==null) ? "" : c.value;
+    $("#f-due").value = c.due||"";
+    $("#f-priority").value = c.priority||"Medium";
+    $("#f-notes").value = c.notes||"";
+    editingChecklist = (c.checklist||[]).map(i=>({...i}));
+    selectedColor = c.color||"none";
+  } else {
+    $("#cardModalTitle").textContent = "New Card";
+    $("#cardModalSub").textContent = "Add a deal to the board.";
+    $("#f-title").value = "";
+    $("#f-client").value = "";
+    $("#f-value").value = "";
+    $("#f-due").value = "";
+    $("#f-priority").value = "Medium";
+    $("#f-notes").value = "";
+    selectedColor = "none";
+  }
+
+  // checklist area
+  $("#checklistSection").classList.toggle("hidden", !isPro());
+  $("#clLockNote").classList.toggle("hidden", isPro());
+  renderChecklist();
+  renderColorRow();
+  openModal("cardModal");
+  setTimeout(()=>$("#f-title").focus(), 60);
+}
+
+let selectedColor = "none";
+function renderColorRow(){
+  const row = $("#f-colors");
+  const keys = ["none","red","orange","yellow","green","blue","purple","pink"];
+  row.innerHTML = keys.map(k=>{
+    const bg = k==="none" ? "" : 'background:'+COLORS[k];
+    return '<div class="swatch '+(k==="none"?"none ":"")+(k===selectedColor?"sel":"")+'" data-color="'+k+'" style="'+bg+'" title="'+k+'"></div>';
+  }).join("");
+}
+$("#f-colors").addEventListener("click", e=>{
+  const sw = e.target.closest("[data-color]");
+  if(!sw) return;
+  selectedColor = sw.dataset.color;
+  renderColorRow();
+});
+
+function renderChecklist(){
+  const list = $("#clList");
+  if(!editingChecklist.length){ list.innerHTML = '<div class="empty" style="padding:6px">No items yet.</div>'; return; }
+  list.innerHTML = editingChecklist.map((it,i)=>
+    '<div class="cl-item">' +
+      '<input type="checkbox" data-cl-toggle="'+i+'" '+(it.done?"checked":"")+'>' +
+      '<span class="t '+(it.done?"done":"")+'">'+esc(it.text)+'</span>' +
+      '<button class="x" data-cl-del="'+i+'">&times;</button>' +
+    '</div>'
+  ).join("");
+}
+$("#clList").addEventListener("click", e=>{
+  const tg = e.target.closest("[data-cl-toggle]");
+  if(tg){ const i=+tg.dataset.clToggle; editingChecklist[i].done = tg.checked; renderChecklist(); return; }
+  const dl = e.target.closest("[data-cl-del]");
+  if(dl){ const i=+dl.dataset.clDel; editingChecklist.splice(i,1); renderChecklist(); return; }
+});
+function addChecklistItem(){
+  const inp = $("#clInput");
+  const v = inp.value.trim();
+  if(!v) return;
+  editingChecklist.push({ text:v.slice(0,120), done:false });
+  inp.value = "";
+  renderChecklist();
+  inp.focus();
+}
+$("#clAddBtn").addEventListener("click", addChecklistItem);
+$("#clInput").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); addChecklistItem(); } });
+
+$("#saveCardBtn").addEventListener("click", ()=>{
+  const title = $("#f-title").value.trim();
+  if(!title){ toast("Title is required","err"); $("#f-title").focus(); return; }
+
+  if(editingId){
+    const c = state.cards.find(x=>x.id===editingId);
+    if(!c) return;
+    c.title = title.slice(0,120);
+    if(isStarter()){
+      c.client = $("#f-client").value.trim().slice(0,80);
+      c.value  = $("#f-value").value === "" ? "" : Number($("#f-value").value);
+      c.due    = $("#f-due").value;
+      c.priority = $("#f-priority").value;
+      c.notes  = $("#f-notes").value.trim().slice(0,800);
+      c.color  = selectedColor;
+    }
+    if(isPro()) c.checklist = editingChecklist.map(i=>({...i}));
+    toast("Card updated","ok");
+  } else {
+    if(!allowFreeAction()) return;
+    const card = {
+      id:uid(), col: editingCol || state.columns[0].id, title:title.slice(0,120),
+      client:"", value:"", due:"", priority:"Medium", notes:"", checklist:[], color:"none"
+    };
+    if(isStarter()){
+      card.client = $("#f-client").value.trim().slice(0,80);
+      card.value  = $("#f-value").value === "" ? "" : Number($("#f-value").value);
+      card.due    = $("#f-due").value;
+      card.priority = $("#f-priority").value;
+      card.notes  = $("#f-notes").value.trim().slice(0,800);
+      card.color  = selectedColor;
+    }
+    if(isPro()) card.checklist = editingChecklist.map(i=>({...i}));
+    state.cards.push(card);
+    recordFreeAction();
+    toast("Card added","ok");
+  }
+  save(); closeModal("cardModal"); renderAll();
+});
+
+/* ==================== SUMMARY FILTERS ==================== */
+$("#summary").addEventListener("click", e=>{
+  const chipEl = e.target.closest(".chip");
+  if(!chipEl) return;
+  if(!needTier("pro")) return;
+  const g = chipEl.dataset.filter, v = chipEl.dataset.val;
+  state.filters[g] = (state.filters[g]===v) ? "all" : v;
+  renderSummary(); renderBoard();
+});
+
+/* ==================== SEARCH ==================== */
+$("#searchInput").addEventListener("input", e=>{
+  state.filters.search = e.target.value.trim();
+  renderBoard();
+});
+
+/* ==================== TOOLBAR ACTIONS ==================== */
+$("#upgradeBtn").addEventListener("click", ()=>openUpgrade());
+$("#helpBtn").addEventListener("click", ()=>openModal("helpModal"));
+$("#addColBtn").addEventListener("click", addColumn);
+$("#statsBtn").addEventListener("click", ()=>{ if(needTier("pro")) openStats(); });
+
+$("#themeBtn").addEventListener("click", ()=>{
+  // Starter light/dark toggle
+  state.theme = (state.theme === "minimal") ? "slate" : "minimal";
+  save(); applyTheme();
+});
+$("#themeSelect").addEventListener("change", e=>{
+  if(!needTier("pro")){ e.target.value = state.theme; return; }
+  state.theme = e.target.value; save(); applyTheme();
+});
+
+$("#exportJsonBtn").addEventListener("click", ()=>{
+  if(!needTier("starter")) return;
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
+  downloadBlob(blob, "quickboard-backup-"+todayStr()+".json");
+  toast("Backup exported","ok");
+});
+$("#importJsonBtn").addEventListener("click", ()=>{
+  if(!needTier("starter")) return;
+  $("#fileInput").click();
+});
+$("#fileInput").addEventListener("change", e=>{
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const data = JSON.parse(reader.result);
+      if(!data || !Array.isArray(data.cards)) throw new Error("bad file");
+      if(!confirm("Import will replace your current board. Continue?")) return;
+      state.cards   = data.cards;
+      state.columns = (Array.isArray(data.columns) && data.columns.length) ? data.columns : DEFAULT_COLUMNS.map(c=>({...c}));
+      state.cards.forEach(c=>{ c.checklist = Array.isArray(c.checklist)?c.checklist:[]; if(!c.color) c.color="none"; });
+      save(); renderAll();
+      toast("Board imported","ok");
+    }catch(err){ toast("Invalid backup file","err"); }
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+});
+$("#clearBtn").addEventListener("click", ()=>{
+  if(!needTier("starter")) return;
+  if(!confirm("Delete ALL cards on the board? This cannot be undone.")) return;
+  state.cards = [];
+  save(); renderAll();
+  toast("Board cleared","ok");
+});
+$("#exportCsvBtn").addEventListener("click", ()=>{
+  if(!needTier("pro")) return;
+  const colName = id => (state.columns.find(c=>c.id===id)||{}).name || "";
+  const head = ["Title","Client","Deal Value","Due Date","Priority","Column","Checklist Done","Checklist Total","Notes"];
+  const rows = state.cards.map(c=>{
+    const done = (c.checklist||[]).filter(i=>i.done).length;
+    const total = (c.checklist||[]).length;
+    return [c.title, c.client||"", (c.value===""||c.value==null)?"":c.value, c.due||"", c.priority||"", colName(c.col), done, total, c.notes||""];
+  });
+  const csv = [head].concat(rows).map(r=>r.map(csvCell).join(",")).join("\r\n");
+  const blob = new Blob(["\uFEFF"+csv], {type:"text/csv;charset=utf-8"});
+  downloadBlob(blob, "quickboard-cards-"+todayStr()+".csv");
+  toast("CSV exported","ok");
+});
+function csvCell(v){
+  v = (v==null)?"":String(v);
+  if(/[",\r\n]/.test(v)) v = '"'+v.replace(/"/g,'""')+'"';
+  return v;
+}
+function downloadBlob(blob, name){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 200);
+}
+
+/* ==================== UPGRADE / UNLOCK ==================== */
+function openUpgrade(msg){
+  if(msg){
+    const sub = $("#upgradeModal .sub");
+    sub.textContent = msg;
+  }
+  openModal("upgradeModal");
+  setTimeout(()=>$("#unlockInput").focus(), 80);
+}
+$("#unlockBtn").addEventListener("click", unlock);
+$("#unlockInput").addEventListener("keydown", e=>{ if(e.key==="Enter") unlock(); });
+function unlock(){
+  const raw = $("#unlockInput").value.trim().toUpperCase();
+  if(!raw){ toast("Enter a code","err"); return; }
+  const tier = CODES[raw];
+  if(!tier){ toast("Invalid unlock code","err"); return; }
+  if(RANK[tier] <= RANK[state.tier]){ toast("You already have this tier or higher","ok"); return; }
+  state.tier = tier;
+  save();
+  closeModal("upgradeModal");
+  $("#unlockInput").value = "";
+  applyTheme(); renderAll();
+  toast((tier==="pro"?"Pro":"Starter") + " unlocked — thank you!","ok");
+}
+
+/* ==================== STATS MODAL ==================== */
+function openStats(){
+  const total = state.cards.length;
+  const pipeline = state.cards.reduce((s,c)=>s+(Number(c.value)||0),0);
+  const colName = id => (state.columns.find(c=>c.id===id)||{}).name || "";
+  const completed = state.cards.filter(c=>colName(c.col).toLowerCase()==="completed").length;
+  const closeRate = total ? Math.round(completed/total*100) : 0;
+
+  $("#st-pipeline").textContent = money(pipeline);
+  $("#st-close").textContent = closeRate + "%";
+
+  // priority bars
+  const prios = ["High","Medium","Low"];
+  const counts = prios.map(p=>state.cards.filter(c=>c.priority===p).length);
+  const max = Math.max(1, ...counts);
+  const colors = {High:"#ef4444", Medium:"#f59e0b", Low:"#22c55e"};
+  $("#st-priority").innerHTML = prios.map((p,i)=>{
+    const pct = Math.round(counts[i]/max*100);
+    return '<div class="bar-row"><span class="bl">'+p+'</span>' +
+      '<div class="bar-track"><div class="bar-fill" style="width:'+Math.max(6,pct)+'%;background:'+colors[p]+'">'+counts[i]+'</div></div></div>';
+  }).join("");
+
+  // column value chart
+  const vals = state.columns.map(col=>state.cards.filter(c=>c.col===col.id).reduce((s,c)=>s+(Number(c.value)||0),0));
+  const vmax = Math.max(1, ...vals);
+  $("#st-columns").innerHTML = state.columns.map((col,i)=>{
+    const h = Math.round(vals[i]/vmax*100);
+    return '<div class="col-bar">' +
+      '<span class="cb-val">'+ (vals[i]? money(vals[i]) : "0") +'</span>' +
+      '<div class="cb-fill" style="height:'+Math.max(3,h)+'%"></div>' +
+      '<span class="cb-lab">'+esc(col.name)+'</span></div>';
+  }).join("");
+
+  openModal("statsModal");
+}
+
+/* ==================== POMODORO ==================== */
+const POMO = { work:25*60, brk:5*60, mode:"work", left:25*60, running:false, timer:null };
+function pomoRender(){
+  const m = String(Math.floor(POMO.left/60)).padStart(2,"0");
+  const s = String(POMO.left%60).padStart(2,"0");
+  $("#pomoTime").textContent = m+":"+s;
+  $("#pomoMode").textContent = POMO.mode==="work" ? "Focus" : "Break";
+  const wrap = $("#pomo");
+  wrap.classList.toggle("running", POMO.running && POMO.mode==="work");
+  wrap.classList.toggle("brk", POMO.running && POMO.mode==="break");
+  $("#pomoToggle").innerHTML = POMO.running ? "&#10074;&#10074;" : "&#9654;";
+  document.title = POMO.running ? "("+m+":"+s+") QuickBoard" : "QuickBoard Mini-CRM & Kanban";
+}
+function pomoTick(){
+  POMO.left--;
+  if(POMO.left <= 0){
+    const wasWork = POMO.mode==="work";
+    POMO.mode = wasWork ? "break" : "work";
+    POMO.left = wasWork ? POMO.brk : POMO.work;
+    toast(wasWork ? "Break time — 5 min" : "Back to focus — 25 min","ok");
+    try{ const ctx=new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(); const g=ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value=880; o.start(); g.gain.setValueAtTime(.15,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.5); o.stop(ctx.currentTime+.5); }catch(_){}
+  }
+  pomoRender();
+}
+$("#pomoToggle").addEventListener("click", ()=>{
+  if(!needTier("pro")) return;
+  if(POMO.running){ clearInterval(POMO.timer); POMO.timer=null; POMO.running=false; }
+  else{ POMO.running=true; POMO.timer=setInterval(pomoTick,1000); }
+  pomoRender();
+});
+$("#pomoReset").addEventListener("click", ()=>{
+  if(!needTier("pro")) return;
+  clearInterval(POMO.timer); POMO.timer=null; POMO.running=false; POMO.mode="work"; POMO.left=POMO.work; pomoRender();
+});
+
+/* ==================== MODAL PLUMBING ==================== */
+function openModal(id){ $("#"+id).classList.add("open"); }
+function closeModal(id){ $("#"+id).classList.remove("open"); }
+$$(".modal").forEach(m=>{
+  m.addEventListener("click", e=>{ if(e.target===m) m.classList.remove("open"); });
+});
+$$("[data-close]").forEach(b=>{
+  b.addEventListener("click", ()=>closeModal(b.dataset.close));
+});
+$$("[data-open]").forEach(b=>{
+  b.addEventListener("click", ()=>{ closeModal("cardModal"); openUpgrade(); });
+});
+document.addEventListener("keydown", e=>{
+  if(e.key==="Escape") $$(".modal.open").forEach(m=>m.classList.remove("open"));
+});
+
+/* ==================== INIT ==================== */
+state = load();
+if(!localStorage.getItem(KEY)) save();   // persist sample board on first launch
+applyTheme();
+renderAll();
+pomoRender();
+
+})();
+</script>
+</body>
+</html>
